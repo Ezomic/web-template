@@ -14,7 +14,7 @@ it('reports healthy when the database is reachable', function () {
             'status' => 'ok',
             'database' => 'ok',
         ])
-        ->assertJsonStructure(['status', 'app', 'version', 'database']);
+        ->assertExactJsonStructure(['status', 'app', 'database']);
 });
 
 it('is publicly accessible without authentication', function () {

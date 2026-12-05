@@ -19,7 +19,6 @@ final class HealthController extends Controller
         return response()->json([
             'status' => $databaseReachable ? 'ok' : 'degraded',
             'app' => Config::string('app.name'),
-            'version' => app()->version(),
             'database' => $databaseReachable ? 'ok' : 'unreachable',
         ], $databaseReachable ? Response::HTTP_OK : Response::HTTP_SERVICE_UNAVAILABLE);
     }

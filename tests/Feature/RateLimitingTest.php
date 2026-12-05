@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Fortify\Features;
+
+use function Pest\Laravel\post;
 
 function requestWithSession(array $session = [], array $query = []): Request
 {
@@ -46,6 +49,33 @@ it('falls back to the session id when no passkey credential is present', functio
     expect($limiter(requestWithSession()))
         ->toBeInstanceOf(Limit::class);
 });
+
+it('throttles registration per address', function () {
+    $limiter = RateLimiter::limiter('register');
+    $request = Request::create('/register', 'POST', server: ['REMOTE_ADDR' => '203.0.113.9']);
+
+    expect($limiter($request))
+        ->toBeInstanceOf(Limit::class)
+        ->key->toBe('register|203.0.113.9')
+        ->maxAttempts->toBe(5);
+});
+
+it('refuses a sixth sign-up from one address within a minute', function () {
+    $register = fn (int $attempt) => post(route('register.store'), [
+        'name' => 'Bulk User',
+        'email' => "bulk{$attempt}@example.com",
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    foreach (range(1, 5) as $attempt) {
+        $register($attempt)->assertRedirect();
+        auth()->logout();
+    }
+
+    $register(6)->assertTooManyRequests();
+    expect(User::count())->toBe(5);
+})->skip(fn (): bool => ! Features::enabled(Features::registration()), 'Registration is disabled.');
 
 /**
  * auth:sanctum falls back to the web guard, so a browser session reaches the API with no
