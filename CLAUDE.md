@@ -57,8 +57,9 @@ The template runs in one of two modes, switched at runtime by `WORKFLOW_MODE` (`
   before it is routed (WEB-38). Production's `APP_URL` must therefore be the vhost's name exactly,
   and an app that answers on a second hostname adds it to that list. `local` and the test suite
   skip the check, so `*.test` is unaffected; `tests/Feature/TrustedHostTest.php` runs as production.
-- **Health check:** `GET /health` returns `{ status, app, version, database }` for the `status`
-  monitor (200 healthy, 503 when the DB is unreachable). Laravel's built-in `/up` is what
+- **Health check:** `GET /health` returns `{ status, app, database }` for the `status`
+  monitor (200 healthy, 503 when the DB is unreachable). It deliberately carries no framework
+  version, since the route is public and a version tells a visitor which advisories apply (WEB-44). Laravel's built-in `/up` is what
   app-deploy checks after a release, so `CheckDatabaseOnHealthCheck` makes it answer 500 when the
   DB is unreachable too, and a release that cannot reach it is switched back (WEB-34).
 - **API tokens:** Sanctum personal access tokens, managed at `settings/api-tokens` (list, create
