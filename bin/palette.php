@@ -28,12 +28,19 @@ declare(strict_types=1);
  *     borrows the brand colour and stops meaning danger.
  *   - --primary-foreground is whichever of white or near-black actually contrasts with the
  *     accent, not a guess.
+ *   - --muted-foreground starts at the same lightness in every app and moves only as far as
+ *     it must to read at 4.5:1 on every surface grey text is put on.
+ *   - --brand is the colour of the app's icon. It stays the accent in dark mode, where
+ *     --primary is lifted, because the favicon and the portal tile do not change either.
+ *   - --good, --warn, --bad and --info, each with a -soft background, mean the same in every
+ *     app, so they never follow the accent.
  */
 
 /*
  * Light and dark values that do not come from the accent. The four secondary chart
- * series stay the same in every app so a chart is readable across the estate, and
- * --destructive stays red so danger never changes meaning from one app to the next.
+ * series stay the same in every app so a chart is readable across the estate,
+ * --destructive stays red so danger never changes meaning from one app to the next, and
+ * the four signals are the same everywhere for the same reason.
  */
 const FIXED = [
     'destructive' => ['#c0392b', '#e05a4c'],
@@ -42,6 +49,26 @@ const FIXED = [
     'chart-4' => ['#ef9f27', '#f3b44f'],
     'chart-5' => ['#d4537e', '#e0749a'],
 ];
+
+const SIGNALS = [
+    'good' => ['#14704f', '#5fd3ab'],
+    'good-soft' => ['#e0f3ec', '#17352b'],
+    'warn' => ['#8a5200', '#f3b44f'],
+    'warn-soft' => ['#fdf0da', '#3b2c12'],
+    'bad' => ['#a93226', '#f08a7e'],
+    'bad-soft' => ['#fae6e3', '#41201c'],
+    'info' => ['#1f5fa8', '#7fb6f2'],
+    'info-soft' => ['#e3eefa', '#18304a'],
+];
+
+/** What WCAG AA asks of normal text. */
+const READABLE = 4.5;
+
+/** Below this an accent is a plain grey, and its hue is noise rather than a colour. */
+const GREY = 0.05;
+
+/** Below this an accent is a greyed colour, such as a grey-blue. */
+const MUTED = 0.25;
 
 /**
  * @return array{0: int, 1: int, 2: int}
@@ -141,18 +168,90 @@ function readableOn(string $background, string $light = '#ffffff', string $dark 
 }
 
 /**
+ * How much of the accent's hue the surfaces take. It follows the accent's own saturation,
+ * except for a greyed colour: a fraction of very little is nothing, and a grey-blue app
+ * ended up on plain grey pages.
+ */
+function surfaceSaturation(float $s): float
+{
+    return $s >= GREY && $s < MUTED ? 0.9 : $s;
+}
+
+/**
+ * The first lightness, walking from $from in steps of $step, whose colour reads on every
+ * one of the surfaces.
+ *
+ * @param  Closure(float): string  $colour
+ * @param  list<string>  $surfaces
+ */
+function readableShade(Closure $colour, float $from, float $step, array $surfaces): string
+{
+    for ($lightness = $from; $lightness > 0.0 && $lightness < 1.0; $lightness += $step) {
+        $shade = $colour($lightness);
+
+        if (min(array_map(fn (string $surface): float => contrast($shade, $surface), $surfaces)) >= READABLE) {
+            return $shade;
+        }
+    }
+
+    return $step < 0 ? '#000000' : '#ffffff';
+}
+
+/**
+ * The accent for dark mode. At its own lightness it disappears against a dark surface, so
+ * it is lifted, and nothing below 60% reads as a colour down here.
+ *
+ *   - A plain grey stays grey. Forcing saturation on it would invent a hue out of nothing:
+ *     hue is 0 when there is no saturation to measure, so a grey accent came out red.
+ *   - A greyed colour keeps its own saturation and is lifted a little further instead.
+ *     Saturating it turned a quiet grey-blue into a bright blue.
+ *   - From green to cyan the eye sees far more brightness at the same saturation, so there
+ *     it is capped. Without that, teal and green came out neon.
+ *
+ * It is then lifted until dark text reads on it, so every button in dark mode carries dark
+ * text instead of one app in between having white.
+ */
+function darkAccent(float $h, float $s, float $l): string
+{
+    $saturation = match (true) {
+        $s < MUTED => $s,
+        $h >= 140 && $h <= 200 => min(max($s, 0.50), 0.56),
+        default => max($s, 0.55),
+    };
+
+    return readableShade(
+        fn (float $lightness): string => hslToHex($h, $saturation, $lightness),
+        max($l + 0.10, $s < MUTED ? 0.65 : 0.60),
+        0.005,
+        ['#14130f'],
+    );
+}
+
+/**
+ * @param  0|1  $mode
+ * @return array<string, string>
+ */
+function signals(int $mode): array
+{
+    return array_map(fn (array $pair): string => $pair[$mode], SIGNALS);
+}
+
+/**
  * @return array<string, string>
  */
 function lightTokens(string $accent, float $h, float $s): array
 {
-    $tint = fn (float $saturation, float $lightness): string => hslToHex($h, $s * $saturation, $lightness);
+    $surface = surfaceSaturation($s);
+    $tint = fn (float $saturation, float $lightness): string => hslToHex($h, $surface * $saturation, $lightness);
 
+    $background = $tint(0.22, 0.965);
+    $muted = $tint(0.18, 0.955);
     $foreground = $tint(0.14, 0.14);
     $border = $tint(0.16, 0.895);
     $surfaceAccent = $tint(0.20, 0.935);
 
     return [
-        'background' => $tint(0.22, 0.965),
+        'background' => $background,
         'foreground' => $foreground,
         'card' => '#ffffff',
         'card-foreground' => $foreground,
@@ -160,14 +259,22 @@ function lightTokens(string $accent, float $h, float $s): array
         'popover-foreground' => $foreground,
         'primary' => $accent,
         'primary-foreground' => readableOn($accent),
+        'brand' => $accent,
+        'brand-foreground' => readableOn($accent),
         'secondary' => $tint(0.20, 0.925),
         'secondary-foreground' => $foreground,
-        'muted' => $tint(0.18, 0.955),
-        'muted-foreground' => $tint(0.12, 0.44),
+        'muted' => $muted,
+        'muted-foreground' => readableShade(
+            fn (float $lightness): string => $tint(0.12, $lightness),
+            0.44,
+            -0.005,
+            ['#ffffff', $background, $muted, $surfaceAccent],
+        ),
         'accent' => $surfaceAccent,
         'accent-foreground' => $foreground,
         'destructive' => FIXED['destructive'][0],
-        'destructive-foreground' => '#ffffff',
+        'destructive-foreground' => readableOn(FIXED['destructive'][0]),
+        ...signals(0),
         'border' => $border,
         'input' => $tint(0.18, 0.855),
         'ring' => $accent,
@@ -192,25 +299,21 @@ function lightTokens(string $accent, float $h, float $s): array
 /**
  * @return array<string, string>
  */
-function darkTokens(float $h, float $s, float $l): array
+function darkTokens(string $brand, float $h, float $s, float $l): array
 {
-    $tint = fn (float $saturation, float $lightness): string => hslToHex($h, $s * $saturation, $lightness);
+    $surface = surfaceSaturation($s);
+    $tint = fn (float $saturation, float $lightness): string => hslToHex($h, $surface * $saturation, $lightness);
 
-    // The same accent at the same lightness disappears against a dark surface, so it is
-    // lifted and kept saturated. Nothing below 60% reads as a colour down here.
-    //
-    // The floor only applies to an accent that is actually a colour. Forcing it on a grey
-    // one would invent a hue out of nothing: hue is 0 when there is no saturation to
-    // measure, so a grey accent came out red.
-    $accent = hslToHex($h, $s < 0.12 ? $s : max($s, 0.55), max($l + 0.10, 0.60));
-
+    $accent = darkAccent($h, $s, $l);
+    $background = $tint(0.14, 0.085);
+    $muted = $tint(0.12, 0.165);
     $foreground = $tint(0.10, 0.92);
     $border = $tint(0.12, 0.205);
     $surfaceAccent = $tint(0.14, 0.205);
     $card = $tint(0.12, 0.125);
 
     return [
-        'background' => $tint(0.14, 0.085),
+        'background' => $background,
         'foreground' => $foreground,
         'card' => $card,
         'card-foreground' => $foreground,
@@ -218,14 +321,22 @@ function darkTokens(float $h, float $s, float $l): array
         'popover-foreground' => $foreground,
         'primary' => $accent,
         'primary-foreground' => readableOn($accent),
+        'brand' => $brand,
+        'brand-foreground' => readableOn($brand),
         'secondary' => $tint(0.12, 0.185),
         'secondary-foreground' => $foreground,
-        'muted' => $tint(0.12, 0.165),
-        'muted-foreground' => $tint(0.08, 0.63),
+        'muted' => $muted,
+        'muted-foreground' => readableShade(
+            fn (float $lightness): string => $tint(0.08, $lightness),
+            0.63,
+            0.005,
+            [$card, $background, $muted, $surfaceAccent],
+        ),
         'accent' => $surfaceAccent,
         'accent-foreground' => $foreground,
         'destructive' => FIXED['destructive'][1],
-        'destructive-foreground' => '#ffffff',
+        'destructive-foreground' => readableOn(FIXED['destructive'][1]),
+        ...signals(1),
         'border' => $border,
         'input' => $tint(0.12, 0.245),
         'ring' => $accent,
@@ -277,7 +388,7 @@ $accent = strtolower($accent);
 [$h, $s, $l] = hexToHsl($accent);
 
 $light = lightTokens($accent, $h, $s);
-$dark = darkTokens($h, $s, $l);
+$dark = darkTokens($accent, $h, $s, $l);
 
 echo block(':root', $light)."\n\n";
 echo block('.dark', $dark)."\n";
@@ -298,7 +409,7 @@ fwrite(STDERR, sprintf(
     $darkContrast,
 ));
 
-if ($lightContrast < 4.5 || $darkContrast < 4.5) {
+if ($lightContrast < READABLE || $darkContrast < READABLE) {
     fwrite(STDERR, "\nBelow 4.5:1, which fails WCAG AA for button labels. Darken the accent (light\n");
     fwrite(STDERR, "mode) rather than accepting it: a mid-tone accent is the usual cause, and the\n");
     fwrite(STDERR, "lighter version still works for the logo mark, which carries no text.\n");

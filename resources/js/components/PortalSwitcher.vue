@@ -1,97 +1,184 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { LayoutGrid } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { LayoutGrid, Search } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { PortalApp } from '@/types';
+import { portalSections } from '@/lib/portalSections';
+import type { PortalSection } from '@/lib/portalSections';
 
 const page = usePage();
 
 const open = ref(false);
+const query = ref('');
+const list = ref<HTMLElement | null>(null);
 
-const apps = computed<PortalApp[]>(() => page.props.portalApps ?? []);
+const sections = computed(() =>
+    portalSections(
+        page.props.portalApps ?? [],
+        page.props.portalCategories ?? [],
+        query.value,
+    ),
+);
+
+// This app alone is not a choice, so it counts as no apps.
+const hasOtherApps = computed(() =>
+    portalSections(
+        page.props.portalApps ?? [],
+        page.props.portalCategories ?? [],
+    ).some((section) => section.apps.some((app) => !app.current)),
+);
+
+const message = computed<string | null>(() => {
+    if (!page.props.portalAvailable) {
+        return 'Your apps could not be loaded. Try again in a minute.';
+    }
+
+    if (!hasOtherApps.value) {
+        return 'You have no other apps.';
+    }
+
+    return sections.value.length === 0 ? 'No app with that name.' : null;
+});
+
+watch(open, (isOpen) => {
+    if (isOpen) {
+        query.value = '';
+    }
+});
+
+function sectionLabel(section: PortalSection): string {
+    if (section.kind === 'category') {
+        return section.label ?? '';
+    }
+
+    return section.kind === 'live' ? 'Live' : 'In development';
+}
+
+// Typing a name and pressing Enter opens the first match.
+function openFirstMatch(): void {
+    if (query.value.trim() !== '') {
+        list.value?.querySelector<HTMLAnchorElement>('a[href]')?.click();
+    }
+}
+
+// On a touch screen, focusing the search field would bring up the keyboard
+// over the apps.
+function onOpenAutoFocus(event: Event): void {
+    if (window.matchMedia('(pointer: coarse)').matches) {
+        event.preventDefault();
+    }
+}
 </script>
 
 <template>
-    <Dialog v-model:open="open">
+    <Popover v-model:open="open">
         <TooltipProvider :delay-duration="0">
             <Tooltip>
                 <TooltipTrigger as-child>
-                    <DialogTrigger as-child>
+                    <PopoverTrigger as-child>
                         <Button
                             variant="ghost"
                             size="icon"
-                            class="size-8"
-                            aria-label="Switch app"
+                            class="size-9"
+                            aria-label="Apps"
                         >
-                            <LayoutGrid class="size-4" />
+                            <LayoutGrid class="size-[18px]" />
                         </Button>
-                    </DialogTrigger>
+                    </PopoverTrigger>
                 </TooltipTrigger>
                 <TooltipContent>
-                    <p>Switch app</p>
+                    <p>Apps</p>
                 </TooltipContent>
             </Tooltip>
         </TooltipProvider>
 
-        <DialogContent class="sm:max-w-lg">
-            <DialogHeader>
-                <DialogTitle>Your apps</DialogTitle>
-                <DialogDescription>
-                    Jump to another Thijssensoftware app you have access to.
-                </DialogDescription>
-            </DialogHeader>
+        <PopoverContent
+            align="end"
+            :collision-padding="8"
+            aria-label="Your apps"
+            class="flex max-h-(--reka-popover-content-available-height) w-[26rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden p-0"
+            data-test="portal-switcher"
+            @open-auto-focus="onOpenAutoFocus"
+        >
+            <label
+                v-if="hasOtherApps"
+                class="flex shrink-0 items-center gap-2 border-b px-3"
+            >
+                <Search class="size-4 shrink-0 text-muted-foreground" />
+                <input
+                    v-model="query"
+                    type="text"
+                    autocomplete="off"
+                    class="h-10 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
+                    placeholder="Search apps"
+                    aria-label="Search apps"
+                    @keydown.enter.prevent="openFirstMatch"
+                />
+            </label>
 
             <p
-                v-if="apps.length === 0"
-                class="py-8 text-center text-sm text-muted-foreground"
+                v-if="message"
+                role="status"
+                class="px-4 py-8 text-center text-sm text-muted-foreground"
             >
-                No other apps available.
+                {{ message }}
             </p>
 
-            <div v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <component
-                    :is="app.current ? 'div' : 'a'"
-                    v-for="app in apps"
-                    :key="app.slug"
-                    :href="app.current ? undefined : app.launch_url"
-                    :aria-current="app.current ? 'page' : undefined"
-                    class="flex flex-col items-center gap-2 rounded-lg border border-border p-4 text-center transition-colors"
-                    :class="
-                        app.current
-                            ? 'cursor-default bg-muted/50'
-                            : 'hover:border-primary/40 hover:bg-accent/60'
-                    "
+            <div
+                v-else
+                ref="list"
+                class="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-2"
+            >
+                <section
+                    v-for="section in sections"
+                    :key="section.key"
+                    :aria-label="sectionLabel(section)"
                 >
-                    <AppIcon
-                        :launch-url="app.launch_url"
-                        :initials="app.initials"
-                        :accent="app.accent"
-                    />
-                    <span class="text-sm font-medium">{{ app.name }}</span>
-                    <span
-                        v-if="app.current"
-                        class="text-[11px] text-muted-foreground"
+                    <h3
+                        class="px-2 py-1 text-xs font-medium text-muted-foreground"
                     >
-                        Current
-                    </span>
-                </component>
+                        {{ sectionLabel(section) }}
+                    </h3>
+
+                    <div class="grid grid-cols-3 gap-1 sm:grid-cols-4">
+                        <component
+                            :is="app.current ? 'div' : 'a'"
+                            v-for="app in section.apps"
+                            :key="app.slug"
+                            :href="app.current ? undefined : app.launch_url"
+                            :aria-current="app.current ? 'page' : undefined"
+                            :title="app.current ? 'You are here' : undefined"
+                            class="flex min-w-0 flex-col items-center gap-1.5 rounded-md p-2 text-center outline-none"
+                            :class="
+                                app.current
+                                    ? 'cursor-default bg-muted'
+                                    : 'hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring'
+                            "
+                        >
+                            <AppIcon
+                                :launch-url="app.launch_url"
+                                :initials="app.initials"
+                                :accent="app.accent"
+                            />
+                            <span class="w-full truncate text-xs">{{
+                                app.name
+                            }}</span>
+                        </component>
+                    </div>
+                </section>
             </div>
-        </DialogContent>
-    </Dialog>
+        </PopoverContent>
+    </Popover>
 </template>

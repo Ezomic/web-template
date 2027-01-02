@@ -19,6 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | What The App Is For
+    |--------------------------------------------------------------------------
+    |
+    | One short line about the app, shown under "Log in to ..." on the log-in
+    | page. Say what someone does with it, such as "See whether everything is
+    | up". It is the same everywhere the app runs, so it is not an env setting.
+    |
+    */
+
+    'tagline' => 'The starting point for a new app',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

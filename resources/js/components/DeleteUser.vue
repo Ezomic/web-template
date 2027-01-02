@@ -34,10 +34,8 @@ const workflowEnabled = computed<boolean>(
             title="Delete account"
             description="Delete your account and all of its resources"
         />
-        <div
-            class="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10"
-        >
-            <div class="relative space-y-0.5 text-red-600 dark:text-red-100">
+        <div class="space-y-4 rounded-lg border border-bad/20 bg-bad-soft p-4">
+            <div class="relative space-y-0.5 text-bad">
                 <p class="font-medium">Warning</p>
                 <p class="text-sm">
                     Please proceed with caution, this cannot be undone.
@@ -69,7 +67,7 @@ const workflowEnabled = computed<boolean>(
                                 Once your account is deleted, all of its
                                 resources and data will also be permanently
                                 deleted. To confirm it is you, Thijssensoftware
-                                ID may ask you to sign in again first and then
+                                ID may ask you to log in again first and then
                                 bring you back here to delete it.
                             </DialogDescription>
                             <DialogDescription v-else>

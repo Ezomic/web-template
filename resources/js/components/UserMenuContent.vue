@@ -1,53 +1,83 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { LogOut, Monitor, Moon, Settings, Sun } from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
+import { DropdownMenuRadioItem } from 'reka-ui';
 import {
-    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import UserInfo from '@/components/UserInfo.vue';
+import { useAppearance } from '@/composables/useAppearance';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
-import type { User } from '@/types';
+import type { Appearance, User } from '@/types';
 
-type Props = {
+defineProps<{
     user: User;
-};
+}>();
 
-const handleLogout = () => {
+const { appearance, updateAppearance } = useAppearance();
+
+const appearances: { value: Appearance; label: string; icon: LucideIcon }[] = [
+    { value: 'light', label: 'Light', icon: Sun },
+    { value: 'dark', label: 'Dark', icon: Moon },
+    { value: 'system', label: 'System', icon: Monitor },
+];
+
+const itemClass = 'h-9 w-full cursor-pointer gap-2.5 px-2.5';
+
+function handleLogout(): void {
     router.flushAll();
-};
-
-defineProps<Props>();
+}
 </script>
 
 <template>
-    <DropdownMenuLabel class="p-0 font-normal">
-        <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-            <UserInfo :user="user" :show-email="true" />
-        </div>
+    <DropdownMenuLabel class="px-2.5 py-2 font-normal">
+        <p class="truncate text-sm font-medium" :title="user.name">
+            {{ user.name }}
+        </p>
+        <p class="truncate text-xs text-muted-foreground" :title="user.email">
+            {{ user.email }}
+        </p>
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
-    <DropdownMenuGroup>
-        <DropdownMenuItem :as-child="true">
-            <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
-                <Settings class="mr-2 h-4 w-4" />
-                Settings
-            </Link>
-        </DropdownMenuItem>
-    </DropdownMenuGroup>
+    <!-- Side by side rather than in a submenu, which closes under your finger.
+         The menu stays open, so you see what you chose. -->
+    <DropdownMenuRadioGroup
+        :model-value="appearance"
+        aria-label="Light, dark or system"
+        class="grid grid-cols-3 gap-1 py-1"
+        @update:model-value="(value) => updateAppearance(value as Appearance)"
+    >
+        <DropdownMenuRadioItem
+            v-for="{ value, label, icon } in appearances"
+            :key="value"
+            :value="value"
+            class="flex cursor-pointer flex-col items-center gap-1 rounded-md py-2 text-xs text-muted-foreground outline-none select-none focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-accent data-[state=checked]:font-medium data-[state=checked]:text-accent-foreground"
+            @select.prevent
+        >
+            <component :is="icon" class="size-4" />
+            {{ label }}
+        </DropdownMenuRadioItem>
+    </DropdownMenuRadioGroup>
     <DropdownMenuSeparator />
-    <DropdownMenuItem :as-child="true">
+    <DropdownMenuItem as-child>
+        <Link :class="itemClass" :href="edit()" prefetch>
+            <Settings class="size-4 text-muted-foreground" />
+            Settings
+        </Link>
+    </DropdownMenuItem>
+    <DropdownMenuItem as-child>
         <Link
-            class="block w-full cursor-pointer"
+            :class="itemClass"
             :href="logout()"
-            @click="handleLogout"
             as="button"
             data-test="logout-button"
+            @click="handleLogout"
         >
-            <LogOut class="mr-2 h-4 w-4" />
+            <LogOut class="size-4 text-muted-foreground" />
             Log out
         </Link>
     </DropdownMenuItem>

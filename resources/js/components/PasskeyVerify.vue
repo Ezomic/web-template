@@ -15,7 +15,8 @@ type Props = {
     };
     label?: string;
     loadingLabel?: string;
-    separator?: string;
+    /** Text on the line under the button, or null for no line. */
+    separator?: string | null;
 };
 
 const props = defineProps<Props>();
@@ -50,7 +51,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
                 {{
                     isLoading
                         ? (props.loadingLabel ?? 'Authenticating...')
-                        : (props.label ?? 'Sign in with a passkey')
+                        : (props.label ?? 'Log in with a passkey')
                 }}
             </Button>
 
@@ -59,7 +60,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             </div>
         </div>
 
-        <div class="relative my-6">
+        <div v-if="props.separator !== null" class="relative my-6">
             <div class="absolute inset-0 flex items-center">
                 <Separator class="w-full" />
             </div>

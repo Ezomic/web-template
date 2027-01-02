@@ -75,7 +75,7 @@ const handleDelete = () => {
                 <DialogTitle>Remove passkey</DialogTitle>
                 <DialogDescription>
                     Are you sure you want to remove the "{{ passkey.name }}"
-                    passkey? You will no longer be able to use it to sign in.
+                    passkey? You will no longer be able to use it to log in.
                 </DialogDescription>
                 <DialogFooter class="gap-2">
                     <DialogClose as-child>

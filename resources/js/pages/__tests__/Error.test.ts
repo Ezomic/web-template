@@ -45,7 +45,7 @@ describe('Error', () => {
         const wrapper = mount(ErrorPage, { props: { status: 404 } });
 
         expect(wrapper.get('a').attributes('href')).toBe('/login');
-        expect(wrapper.text()).toContain('Go to login');
+        expect(wrapper.text()).toContain('Log in');
     });
 
     it('sends a signed-in user back to the dashboard', () => {

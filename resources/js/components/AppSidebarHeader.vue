@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import AppLogo from '@/components/AppLogo.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
-import PortalSwitcher from '@/components/PortalSwitcher.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import YourCorner from '@/components/YourCorner.vue';
+import { dashboard } from '@/routes';
 import type { BreadcrumbItem } from '@/types';
 
 withDefaults(
@@ -14,26 +15,40 @@ withDefaults(
         breadcrumbs: () => [],
     },
 );
-
-const page = usePage();
-const workflowEnabled = computed<boolean>(
-    () => page.props.workflow?.enabled ?? false,
-);
 </script>
 
+<!--
+    On a computer the sidebar carries the icon and the name. On a phone the
+    sidebar is closed, so they are here, and the breadcrumbs get a row of their
+    own once there is a page to go back to.
+-->
 <template>
-    <header
-        class="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
-    >
-        <div class="flex items-center gap-2">
-            <SidebarTrigger class="-ml-1" />
-            <template v-if="breadcrumbs && breadcrumbs.length > 0">
-                <Breadcrumbs :breadcrumbs="breadcrumbs" />
-            </template>
+    <header class="shrink-0 border-b">
+        <div
+            class="flex h-14 items-center justify-between gap-3 px-4 md:h-15 md:px-6"
+        >
+            <div class="flex min-w-0 items-center gap-3">
+                <SidebarTrigger class="-ml-1.5 text-muted-foreground" />
+                <Link
+                    :href="dashboard()"
+                    class="flex min-w-0 items-center gap-2.5 md:hidden"
+                    data-test="phone-brand"
+                >
+                    <AppLogo />
+                </Link>
+                <div v-if="breadcrumbs.length > 0" class="hidden md:block">
+                    <Breadcrumbs :breadcrumbs="breadcrumbs" />
+                </div>
+            </div>
+
+            <YourCorner />
         </div>
 
-        <div v-if="workflowEnabled" class="ml-auto flex items-center gap-2">
-            <PortalSwitcher />
+        <div
+            v-if="breadcrumbs.length > 1"
+            class="border-t px-4 py-2.5 md:hidden"
+        >
+            <Breadcrumbs :breadcrumbs="breadcrumbs" />
         </div>
     </header>
 </template>
