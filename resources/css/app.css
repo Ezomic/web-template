@@ -41,6 +41,18 @@
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+
+    --color-good: var(--good);
+    --color-good-soft: var(--good-soft);
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-bad: var(--bad);
+    --color-bad-soft: var(--bad-soft);
+    --color-info: var(--info);
+    --color-info-soft: var(--info-soft);
+
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -102,6 +114,9 @@
     Thijssensoftware ID's application catalog, recorded there once so the portal tile
     and the app itself cannot disagree. Every variable keeps its shadcn name, so the
     whole component library follows without a component changing.
+
+    --good, --warn, --bad and --info are not the app's to choose: they mean the same in
+    every app. StatusLabel.vue is how to use them.
 */
 :root {
     --background: hsl(0 0% 100%);
@@ -112,14 +127,24 @@
     --popover-foreground: hsl(0 0% 3.9%);
     --primary: hsl(0 0% 9%);
     --primary-foreground: hsl(0 0% 98%);
+    --brand: hsl(0 0% 9%);
+    --brand-foreground: hsl(0 0% 98%);
     --secondary: hsl(0 0% 92.1%);
     --secondary-foreground: hsl(0 0% 9%);
     --muted: hsl(0 0% 96.1%);
-    --muted-foreground: hsl(0 0% 45.1%);
+    --muted-foreground: hsl(0 0% 42%);
     --accent: hsl(0 0% 96.1%);
     --accent-foreground: hsl(0 0% 9%);
-    --destructive: hsl(0 84.2% 60.2%);
-    --destructive-foreground: hsl(0 0% 98%);
+    --destructive: #c0392b;
+    --destructive-foreground: #ffffff;
+    --good: #14704f;
+    --good-soft: #e0f3ec;
+    --warn: #8a5200;
+    --warn-soft: #fdf0da;
+    --bad: #a93226;
+    --bad-soft: #fae6e3;
+    --info: #1f5fa8;
+    --info-soft: #e3eefa;
     --border: hsl(0 0% 92.8%);
     --input: hsl(0 0% 89.8%);
     --ring: hsl(0 0% 3.9%);
@@ -149,14 +174,24 @@
     --popover-foreground: hsl(0 0% 98%);
     --primary: hsl(0 0% 98%);
     --primary-foreground: hsl(0 0% 9%);
+    --brand: hsl(0 0% 98%);
+    --brand-foreground: hsl(0 0% 9%);
     --secondary: hsl(0 0% 14.9%);
     --secondary-foreground: hsl(0 0% 98%);
     --muted: hsl(0 0% 16.08%);
     --muted-foreground: hsl(0 0% 63.9%);
     --accent: hsl(0 0% 14.9%);
     --accent-foreground: hsl(0 0% 98%);
-    --destructive: hsl(0 84% 60%);
-    --destructive-foreground: hsl(0 0% 98%);
+    --destructive: #e05a4c;
+    --destructive-foreground: #14130f;
+    --good: #5fd3ab;
+    --good-soft: #17352b;
+    --warn: #f3b44f;
+    --warn-soft: #3b2c12;
+    --bad: #f08a7e;
+    --bad-soft: #41201c;
+    --info: #7fb6f2;
+    --info-soft: #18304a;
     --border: hsl(0 0% 14.9%);
     --input: hsl(0 0% 14.9%);
     --ring: hsl(0 0% 83.1%);
@@ -167,8 +202,8 @@
     --chart-5: hsl(340 75% 55%);
     --sidebar-background: hsl(0 0% 7%);
     --sidebar-foreground: hsl(0 0% 95.9%);
-    --sidebar-primary: hsl(360, 100%, 100%);
-    --sidebar-primary-foreground: hsl(0 0% 100%);
+    --sidebar-primary: hsl(0 0% 100%);
+    --sidebar-primary-foreground: hsl(0 0% 9%);
     --sidebar-accent: hsl(0 0% 15.9%);
     --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
     --sidebar-border: hsl(0 0% 15.9%);

@@ -45,31 +45,34 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'tagline' => config('app.tagline'),
             'auth' => [
                 'user' => $request->user(),
             ],
             'workflow' => [
                 'enabled' => $workflowEnabled,
             ],
-            'portalApps' => fn (): array => $this->portalApps($request, $workflowEnabled),
+            'portalApps' => fn (): array => $this->portal($request, $workflowEnabled)['apps'],
+            'portalCategories' => fn (): array => $this->portal($request, $workflowEnabled)['categories'],
+            'portalAvailable' => fn (): bool => $this->portal($request, $workflowEnabled)['available'],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
 
     /**
-     * The apps the current user may switch to, for the portal switcher. Only
-     * resolved in workflow mode with an authenticated user.
+     * What the portal switcher shows. Only resolved in workflow mode with an
+     * authenticated user. ID not being asked is not ID being unavailable.
      *
-     * @return list<array{slug: string, name: string, initials: string, accent: string|null, launch_url: string, current: bool}>
+     * @return array{available: bool, apps: list<array{slug: string, name: string, initials: string, accent: string|null, launch_url: string, current: bool}>, categories: list<array{category: string, apps: list<array{slug: string, name: string, initials: string, accent: string|null, launch_url: string, current: bool}>}>}
      */
-    private function portalApps(Request $request, bool $workflowEnabled): array
+    private function portal(Request $request, bool $workflowEnabled): array
     {
         $user = $request->user();
 
         if (! $workflowEnabled || ! $user instanceof User) {
-            return [];
+            return ['available' => true, 'apps' => [], 'categories' => []];
         }
 
-        return app(IdPortalClient::class)->appsFor($user);
+        return once(fn (): array => app(IdPortalClient::class)->appsFor($user));
     }
 }

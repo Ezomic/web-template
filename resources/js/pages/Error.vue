@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import AppMark from '@/components/AppMark.vue';
 import { Button } from '@/components/ui/button';
 import { dashboard, login } from '@/routes';
 
@@ -60,13 +60,7 @@ function reload(): void {
         <div class="w-full max-w-sm">
             <div class="flex flex-col gap-8">
                 <div class="flex flex-col items-center gap-4">
-                    <div
-                        class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
-                    >
-                        <AppLogoIcon
-                            class="size-9 fill-current text-[var(--foreground)] dark:text-white"
-                        />
-                    </div>
+                    <AppMark class="size-14 rounded-xl" />
                     <div class="space-y-2 text-center">
                         <p
                             class="text-sm font-medium tracking-widest text-muted-foreground"
@@ -90,9 +84,7 @@ function reload(): void {
                     >
                         <Link :href="isAuthenticated ? dashboard() : login()">
                             {{
-                                isAuthenticated
-                                    ? 'Back to dashboard'
-                                    : 'Go to login'
+                                isAuthenticated ? 'Back to dashboard' : 'Log in'
                             }}
                         </Link>
                     </Button>

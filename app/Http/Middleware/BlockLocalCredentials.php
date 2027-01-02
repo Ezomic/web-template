@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * In workflow mode Thijssensoftware ID owns the identity and the login page
- * offers only "Sign in with Thijssensoftware". Fortify's local credential
+ * offers only "Log in with Thijssensoftware". Fortify's local credential
  * routes stay registered underneath it, and that is not merely untidy: a user
  * provisioned by id-client has a null password, so a reset link would let them
  * mint one and sign in locally from then on. That session is established

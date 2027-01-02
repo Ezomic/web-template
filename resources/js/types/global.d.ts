@@ -1,5 +1,5 @@
 import type { Auth } from '@/types/auth';
-import type { PortalApp } from '@/types/portal';
+import type { PortalApp, PortalCategory } from '@/types/portal';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -18,9 +18,12 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            tagline: string;
             auth: Auth;
             workflow: { enabled: boolean };
             portalApps: PortalApp[];
+            portalCategories: PortalCategory[];
+            portalAvailable: boolean;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

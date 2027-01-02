@@ -127,15 +127,34 @@ failure this section exists to prevent.
    It prints the `:root` and `.dark` blocks for `resources/css/app.css`; paste them over the two
    that are there. Every variable keeps its shadcn name, so the component library follows without
    a component changing. The script also reports the primary's contrast against its own
-   foreground and says so when it fails AA.
+   foreground and says so when it fails AA; `tests/Unit/PaletteTest.php` works the rest out for
+   every accent in the family. The output includes `--good`, `--warn`, `--bad` and `--info`,
+   which are the same in every app and always come with a word: use `StatusLabel.vue`.
 3. **Replace the mark.** `AppLogoIcon.vue` is a placeholder frame. Draw the app's own mark from
    the same shape as its favicon. Every caller passes `fill-current`, so it must be filled rather
-   than stroked.
-4. **Match the rest.** `resources/views/app.blade.php` hardcodes the anti-flash background as an
+   than stroked. `AppMark.vue` puts it on a tile in `--brand`, which stays the accent in dark
+   mode, like the favicon.
+4. **Say what the app is for.** `tagline` in `config/app.php` is the one line under "Log in to
+   [app]".
+5. **Match the rest.** `resources/views/app.blade.php` hardcodes the anti-flash background as an
    `oklch()` literal in an inline style; it has to move with `--background`, or every page load
    flashes the wrong colour before the stylesheet lands. Add a `theme-color` meta with the accent
    while you are there. `AppSidebar.vue`'s `footerNavItems` point at this template's repo and
    should point at the app's own.
+
+## The family look
+
+Every app has the same front door and the same corners, so that someone who knows one knows them
+all (WEB-45). Change these here rather than in one app:
+
+- **Top left** the icon and the name (`AppLogo.vue`): in the sidebar, and in the top bar on a phone.
+- **Top right** the apps, then your account, and nothing after it (`YourCorner.vue`).
+- **The log-in page** has the icon, "Log in to [app]", the app's one line and one button. Other ways
+  are behind one link, which is there only when there is another way: in workflow mode ID owns them.
+- **Words:** "Log in" and "Log out", never "sign in". The family name only on the log-in page.
+
+ID not answering costs a page at most a few seconds, once every half minute (`IdPortalClient`); the
+switcher then says so, which is not the same as having no other apps.
 
 ## Local dev
 
